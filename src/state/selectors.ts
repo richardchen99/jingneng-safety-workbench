@@ -1,0 +1,11 @@
+import type { DataState, User, AssessmentTask, Finding } from '../domain/types';
+import { calculateScore } from '../domain/scoring';
+import { canSeeEnterprise } from '../domain/permissions';
+export const enterpriseName=(d:DataState,id:string)=>d.enterprises.find(e=>e.id===id)?.shortName??'未知企业';
+export const userName=(d:DataState,id?:string)=>d.users.find(u=>u.id===id)?.name??'—';
+export const taskScore=(d:DataState,id:string)=>calculateScore(d.checks.filter(c=>c.taskId===id),d.judgments);
+export const taskStatus=(d:DataState,t:AssessmentTask)=>{const s=taskScore(d,t.id);return s.complete?'已完成':d.checks.some(c=>c.taskId===t.id&&c.status==='待复核')?'待复核':s.confirmed||d.checks.some(c=>c.taskId===t.id&&c.status==='草稿')?'进行中':'待开始';};
+export const overdue=(f:Finding,today=new Date().toISOString().slice(0,10))=>f.status!=='已闭环'&&f.dueDate<today;
+export const visibleTasks=(d:DataState,u:User)=>d.tasks.filter(t=>canSeeEnterprise(u,t.enterpriseId)&&(u.role!=='整改负责人'||d.findings.some(f=>f.taskId===t.id&&f.ownerId===u.id)));
+export const visibleFindings=(d:DataState,u:User)=>d.findings.filter(f=>canSeeEnterprise(u,f.enterpriseId)&&(u.role!=='整改负责人'||f.ownerId===u.id));
+export const visibleEvidence=(d:DataState,u:User)=>d.evidence.filter(e=>canSeeEnterprise(u,e.enterpriseId)&&(u.role!=='整改负责人'||d.findings.some(f=>f.taskCheckId===e.taskCheckId&&f.ownerId===u.id)));
